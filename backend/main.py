@@ -9,6 +9,7 @@ import soundfile as sf
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import clone_api, config
@@ -104,3 +105,18 @@ def tts(req: TTSRequest):
             "X-Generation-Seconds": f"{gen_seconds:.2f}",
         },
     )
+
+
+def mount_frontend(application: FastAPI, dist) -> bool:
+    """Serve the built React app at "/" when `dist` holds a build. Returns True if mounted.
+
+    Mounted last, so every API route above keeps priority over the static files.
+    """
+    if not (dist / "index.html").is_file():
+        return False
+    application.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+    return True
+
+
+if not mount_frontend(app, config.FRONTEND_DIST):
+    print("No frontend build found (frontend/dist). API only; run 'npm run build' in frontend/.", flush=True)

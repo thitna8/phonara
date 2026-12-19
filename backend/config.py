@@ -29,6 +29,7 @@ load_dotenv(ROOT / ".env")
 os.environ.setdefault("HF_HOME", str(ROOT / "models" / "hf"))
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
+FRONTEND_DIST = ROOT / "frontend" / "dist"  # built UI (npm run build), served by the backend if present
 OUTPUT_DIR = ROOT / "outputs"
 VOICES_DIR = ROOT / "voices"
 OUTPUT_DIR.mkdir(exist_ok=True)
