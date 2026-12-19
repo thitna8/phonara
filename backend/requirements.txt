@@ -1,0 +1,5 @@
+# Installed with: uv pip install --python .venv\Scripts\python.exe -r backend\requirements.txt
+# (torch CPU + kokoro + soundfile + psutil were installed in Stage 3)
+fastapi
+uvicorn
+python-multipart
