@@ -1,0 +1,8 @@
+# Everything needed to run the test suite. No PyTorch or model downloads required:
+# the tests replace the speech engines with lightweight fakes.
+-r requirements.txt
+numpy
+soundfile
+pydub
+httpx
+pytest

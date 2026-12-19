@@ -1,0 +1,9 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore:Couldn't find ffmpeg or avconv:RuntimeWarning",
+    "ignore:Couldn't find ffprobe or avprobe:RuntimeWarning",
+    "ignore::DeprecationWarning",
+    "ignore:Using `httpx`:Warning",
+]
