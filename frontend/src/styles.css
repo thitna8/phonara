@@ -33,7 +33,6 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 syst
 h1 { margin: 0; font-size: 1.7rem; }
 h2 { margin: 0 0 12px; font-size: 1.25rem; }
 h3 { margin: 0 0 8px; font-size: 1.05rem; }
-.tagline { margin: 2px 0 0; color: var(--muted); }
 
 .status { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); max-width: 320px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
