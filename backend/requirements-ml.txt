@@ -1,0 +1,5 @@
+# Speech models. Install PyTorch (CPU build) FIRST, then this file. scripts/setup.ps1 does both:
+#   uv pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+#   uv pip install -r backend/requirements.txt -r backend/requirements-ml.txt
+kokoro==0.9.4
+f5-tts==1.2.0

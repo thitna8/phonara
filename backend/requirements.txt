@@ -1,5 +1,9 @@
-# Installed with: uv pip install --python .venv\Scripts\python.exe -r backend\requirements.txt
-# (torch CPU + kokoro + soundfile + psutil were installed in Stage 3)
-fastapi
-uvicorn
-python-multipart
+# Web API and audio handling. Light packages only, so the test suite and CI can install them quickly.
+# The speech models (PyTorch, Kokoro, F5-TTS) are listed in requirements-ml.txt.
+# Versions are the ones Phonara was built and tested with.
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37
+numpy==2.4.6
+soundfile==0.14.0
+pydub==0.25.1
