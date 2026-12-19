@@ -31,6 +31,20 @@ def test_upload_converts_audio_to_mono_24k(env):
     assert sr == 24000 and data.ndim == 1
 
 
+def test_wav_upload_needs_no_ffmpeg(env, monkeypatch):
+    """WAV files are read directly, so a machine without ffmpeg can still add voices."""
+    from pydub import AudioSegment
+
+    monkeypatch.setattr(AudioSegment, "converter", "ffmpeg-is-not-installed")
+    assert add_voice(env.client).status_code == 201
+
+
+def test_audio_format_detection():
+    assert clone_api._sniff_format(wav_bytes(1)) == "wav"
+    assert clone_api._sniff_format(b"ID3\x03\x00\x00 mp3 data here") is None
+    assert clone_api._sniff_format(b"") is None
+
+
 def test_clip_shorter_than_minimum_is_rejected(env):
     r = add_voice(env.client, seconds=1.0)
     assert r.status_code == 422 and "at least" in r.json()["detail"]

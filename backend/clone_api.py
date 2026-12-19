@@ -41,7 +41,7 @@ def create_voice(name: str = Form(..., min_length=1, max_length=40),
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "Audio file is larger than 25 MB")
     try:
-        seg = AudioSegment.from_file(io.BytesIO(data))
+        seg = AudioSegment.from_file(io.BytesIO(data), format=_sniff_format(data))
     except Exception:  # noqa: BLE001
         raise HTTPException(422, "Could not read this audio file. Try WAV, MP3, M4A or FLAC.")
     seconds = len(seg) / 1000
@@ -92,6 +92,11 @@ def get_job_audio(job_id: str):
     if job.status != "done" or not job.filename:
         raise HTTPException(409, f"Job is {job.status}, audio is not ready")
     return FileResponse(config.OUTPUT_DIR / job.filename, media_type="audio/wav", filename=job.filename)
+
+
+def _sniff_format(data: bytes) -> str | None:
+    """Recognise WAV by its header so it can be read without ffmpeg. Other formats need ffmpeg."""
+    return "wav" if data[:4] == b"RIFF" and data[8:12] == b"WAVE" else None
 
 
 def _view(job) -> dict:
