@@ -1,0 +1,107 @@
+"""Phonara backend (Stage 4: Kokoro text-to-speech)."""
+import io
+import re
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime
+
+import soundfile as sf
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+
+from . import config
+from . import clone_api
+from .engine import VOICES, KokoroEngine
+
+engine = KokoroEngine()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    t0 = time.perf_counter()
+    print("Loading Kokoro model ...", flush=True)
+    engine.load()
+    print(f"Model loaded in {time.perf_counter() - t0:.1f}s. Warming up ...", flush=True)
+    t1 = time.perf_counter()
+    engine.synth("Warm up.", "af_heart", 1.0)
+    print(f"Ready. Warm-up took {time.perf_counter() - t1:.1f}s", flush=True)
+    clone_api.jobs.start()
+    yield
+    clone_api.jobs.stop()
+
+
+app = FastAPI(title="Phonara", version="0.2.0", lifespan=lifespan)
+app.include_router(clone_api.router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],  # React dev server (Stage 6)
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Content-Disposition", "X-Audio-Seconds", "X-Generation-Seconds"],
+)
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=config.MAX_CHARS)
+    voice: str = "af_heart"
+    speed: float = Field(1.0, ge=0.5, le=2.0)
+
+
+@app.get("/health")
+def health():
+    import torch
+
+    return {
+        "status": "ok" if engine.loaded else "loading",
+        "model": "Kokoro-82M",
+        "device": "cpu",
+        "threads": torch.get_num_threads(),
+        "max_chars": config.MAX_CHARS,
+        "clone_model_loaded": clone_api.engine.loaded,
+        "clone_max_chars": config.CLONE_MAX_CHARS,
+    }
+
+
+@app.get("/voices")
+def voices():
+    return [{"id": vid, "name": name, "language": "en-US" if lang == "a" else "en-GB"}
+            for vid, (name, lang) in VOICES.items()]
+
+
+@app.post("/tts")
+def tts(req: TTSRequest):
+    """Text in, WAV file out. Plain `def` so FastAPI runs it in a worker thread."""
+    text = req.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Text is empty")
+    if req.voice not in VOICES:
+        raise HTTPException(status_code=422, detail=f"Unknown voice '{req.voice}'. See GET /voices")
+
+    t0 = time.perf_counter()
+    try:
+        audio = engine.synth(text, req.voice, req.speed)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    gen_seconds = time.perf_counter() - t0
+
+    buf = io.BytesIO()
+    sf.write(buf, audio, config.SAMPLE_RATE, format="WAV", subtype="PCM_16")
+    wav_bytes = buf.getvalue()
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    slug = re.sub(r"[^a-z0-9]+", "_", text[:30].lower()).strip("_") or "speech"
+    filename = f"tts_{stamp}_{req.voice}_{slug}.wav"
+    (config.OUTPUT_DIR / filename).write_bytes(wav_bytes)
+
+    return Response(
+        content=wav_bytes,
+        media_type="audio/wav",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Audio-Seconds": f"{len(audio) / config.SAMPLE_RATE:.2f}",
+            "X-Generation-Seconds": f"{gen_seconds:.2f}",
+        },
+    )
