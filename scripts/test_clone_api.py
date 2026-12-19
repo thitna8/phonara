@@ -1,4 +1,4 @@
-"""End-to-end test of voice cloning against the RUNNING server (start it first). Standard library only.
+r"""End-to-end test of voice cloning against the RUNNING server (start it first). Standard library only.
 Uses the sample reference clip that ships with F5-TTS. Takes about 1 to 3 minutes (first call loads the model).
 Run:  .venv\Scripts\python.exe scripts\test_clone_api.py
 """

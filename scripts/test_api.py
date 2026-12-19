@@ -1,4 +1,4 @@
-"""Tests the running backend (start it first). Uses only the standard library.
+r"""Tests the running backend (start it first). Uses only the standard library.
 Run:  .venv\Scripts\python.exe scripts\test_api.py
 """
 import json

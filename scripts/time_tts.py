@@ -1,4 +1,4 @@
-"""Times repeated /tts calls against the running server, to see steady-state speed.
+r"""Times repeated /tts calls against the running server, to see steady-state speed.
 Run:  .venv\Scripts\python.exe scripts\time_tts.py
 """
 import json

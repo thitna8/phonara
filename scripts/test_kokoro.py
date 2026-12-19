@@ -1,4 +1,6 @@
-﻿import os, sys, time
+﻿import os
+import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -6,6 +8,7 @@ os.environ.setdefault("HF_HOME", str(ROOT / "models" / "hf"))
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
 import psutil
+
 proc = psutil.Process()
 def rss_gb():
     return proc.memory_info().rss / 1024**3
@@ -15,6 +18,7 @@ import numpy as np
 import soundfile as sf
 import torch
 from kokoro import KPipeline
+
 print(f"imports:      {time.perf_counter()-t0:5.1f}s   RAM {rss_gb():.2f} GB")
 
 t0 = time.perf_counter()

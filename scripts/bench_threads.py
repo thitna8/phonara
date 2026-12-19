@@ -1,4 +1,4 @@
-"""Find the fastest PyTorch CPU thread count for Kokoro on this PC.
+r"""Find the fastest PyTorch CPU thread count for Kokoro on this PC.
 Run from the project root:  .venv\Scripts\python.exe scripts\bench_threads.py
 """
 import sys
@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import torch  # noqa: E402
+
 from backend.engine import KokoroEngine  # noqa: E402
 
 TEXT = ("Phonara turns written text into natural sounding speech. "

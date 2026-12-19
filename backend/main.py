@@ -11,8 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from . import config
-from . import clone_api
+from . import clone_api, config
 from .engine import VOICES, KokoroEngine
 
 engine = KokoroEngine()
@@ -84,7 +83,7 @@ def tts(req: TTSRequest):
     try:
         audio = engine.synth(text, req.voice, req.speed)
     except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail=str(e)) from None
     gen_seconds = time.perf_counter() - t0
 
     buf = io.BytesIO()

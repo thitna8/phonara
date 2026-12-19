@@ -1,4 +1,4 @@
-"""F5-TTS speed/quality sweep on CPU. Same text and seed every time, so the WAVs are comparable.
+r"""F5-TTS speed/quality sweep on CPU. Same text and seed every time, so the WAVs are comparable.
 Run from the project root:  .venv\Scripts\python.exe scripts\bench_f5.py
 Takes roughly 3-6 minutes. Listen to outputs\f5_bench_*.wav afterwards and pick the cheapest one that sounds good.
 """
@@ -10,10 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import audio_compat, config  # noqa: E402
-
 import psutil  # noqa: E402
 import torch  # noqa: E402
+
+from backend import audio_compat, config  # noqa: E402
 
 audio_compat.install()
 torch.set_num_threads(config.NUM_THREADS)

@@ -4,7 +4,6 @@ import pytest
 from backend import clone_api, config
 from tests.conftest import add_voice, wait_for_job, wav_bytes
 
-
 # ---------- voices ----------
 
 def test_no_voices_at_first(env):

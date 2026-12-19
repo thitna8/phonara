@@ -3,6 +3,7 @@ import threading
 
 from . import config  # noqa: F401  (must be imported before torch/kokoro: sets HF_HOME)
 
+# isort: split
 import numpy as np
 import torch
 from kokoro import KModel, KPipeline

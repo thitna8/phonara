@@ -7,3 +7,19 @@ filterwarnings = [
     "ignore::DeprecationWarning",
     "ignore:Using `httpx`:Warning",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["models", "voices", "outputs", "frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "B008",  # FastAPI declares File(...) and Form(...) as parameter defaults by design
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E501"]  # throwaway helper scripts may have long print lines
+"scripts/test_kokoro.py" = ["E401", "E402", "F401"]  # imports are timed on purpose
+"scripts/test_f5.py" = ["E402", "I001"]  # config must be imported before the audio loader, then F5-TTS

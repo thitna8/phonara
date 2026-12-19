@@ -1,4 +1,4 @@
-"""First F5-TTS voice-cloning test (CPU). Uses the sample reference clip that ships with F5-TTS.
+r"""First F5-TTS voice-cloning test (CPU). Uses the sample reference clip that ships with F5-TTS.
 Run from the project root:  .venv\Scripts\python.exe scripts\test_f5.py
 First run downloads the F5-TTS model (about 1.3 GB) and the Vocos vocoder into models\f5.
 """

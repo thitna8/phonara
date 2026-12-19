@@ -43,7 +43,7 @@ def create_voice(name: str = Form(..., min_length=1, max_length=40),
     try:
         seg = AudioSegment.from_file(io.BytesIO(data), format=_sniff_format(data))
     except Exception:  # noqa: BLE001
-        raise HTTPException(422, "Could not read this audio file. Try WAV, MP3, M4A or FLAC.")
+        raise HTTPException(422, "Could not read this audio file. Try WAV, MP3, M4A or FLAC.") from None
     seconds = len(seg) / 1000
     if seconds < config.REF_MIN_SECONDS:
         raise HTTPException(422, f"Clip is {seconds:.1f}s; use at least {config.REF_MIN_SECONDS:.0f} seconds")

@@ -7,7 +7,7 @@ from pydub import AudioSegment
 
 from backend import config, voice_store
 from backend.jobs import Job, JobManager
-from tests.conftest import FakeF5, SR
+from tests.conftest import SR, FakeF5
 
 
 def make_voice():
