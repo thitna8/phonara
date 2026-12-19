@@ -26,6 +26,10 @@ function saveMeta(meta) {
   }
 }
 
+// Which voice should be selected after the list changes: the one just added, else keep the current one.
+const pickSelected = (list, current, preferred) =>
+  preferred || (list.some((v) => v.id === current) ? current : list[0]?.id || '')
+
 export default function CloneTab({ online, maxChars }) {
   const [voices, setVoices] = useState([])
   const [selected, setSelected] = useState('')
@@ -41,11 +45,22 @@ export default function CloneTab({ online, maxChars }) {
   async function refreshVoices(selectId) {
     const list = await getClonedVoices()
     setVoices(list)
-    setSelected((cur) => selectId || (list.some((v) => v.id === cur) ? cur : list[0]?.id || ''))
+    setSelected((cur) => pickSelected(list, cur, selectId))
   }
 
   useEffect(() => {
-    if (online) refreshVoices().catch(() => {})
+    if (!online) return
+    let stopped = false
+    getClonedVoices()
+      .then((list) => {
+        if (stopped) return
+        setVoices(list)
+        setSelected((cur) => pickSelected(list, cur, ''))
+      })
+      .catch(() => {})
+    return () => {
+      stopped = true
+    }
   }, [online])
 
   // Poll the job list: quickly while something is running, slowly otherwise.
