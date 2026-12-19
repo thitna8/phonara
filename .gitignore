@@ -26,3 +26,6 @@ logs/
 Thumbs.db
 .vscode/
 .idea/
+
+# Tool caches
+.vite/
