@@ -1,0 +1,28 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Models (several GB, downloaded automatically)
+models/
+
+# User data: cloned voices and generated audio
+voices/
+outputs/
+
+# Logs and local settings
+*.log
+logs/
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
