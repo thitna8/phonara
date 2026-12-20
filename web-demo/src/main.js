@@ -2,7 +2,7 @@ import './style.css'
 import { VOICES } from './voices.js'
 
 const $ = (id) => document.getElementById(id)
-const MAX_CHARS = 2000
+const MAX_CHARS = 10000
 
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
 let busy = false
