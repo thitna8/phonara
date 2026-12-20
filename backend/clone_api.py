@@ -51,6 +51,9 @@ def create_voice(name: str = Form(..., min_length=1, max_length=40),
         raise HTTPException(422, f"Clip is {seconds:.1f}s; use at most {config.REF_MAX_SECONDS:.0f} seconds "
                                  "(trim it so the transcript matches exactly what is said)")
     seg = seg.set_channels(1).set_frame_rate(24000).set_sample_width(2)
+    if seg.max / max(seg.max_possible_amplitude, 1) < config.REF_MIN_PEAK:
+        raise HTTPException(422, "This recording is silent or almost silent. Check that your microphone was "
+                                 "working and the file plays with sound, then record or choose it again.")
     return voice_store.create_voice(name, ref_text, seg)
 
 

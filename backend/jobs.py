@@ -6,6 +6,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field
 
+import numpy as np
 import soundfile as sf
 
 from . import config, voice_store
@@ -106,6 +107,10 @@ class JobManager:
 
             wav, sr = self.engine.synth(voice_store.ref_path(job.voice_id), meta["ref_text"], job.text,
                                         job.nfe_step, job.cfg_strength, job.speed, job.seed, progress)
+            if not np.isfinite(wav).all() or float(np.max(np.abs(wav), initial=0.0)) < 1e-4:
+                raise RuntimeError("The model produced no usable audio. This usually means the reference "
+                                   "recording is silent or its transcript does not match what is said. "
+                                   "Try a clearer recording.")
             name = f"clone_{time.strftime('%Y%m%d_%H%M%S')}_{job.voice_id}_{job.id[:6]}.wav"
             sf.write(str(config.OUTPUT_DIR / name), wav, sr, subtype="PCM_16")
             job.filename, job.audio_seconds = name, round(len(wav) / sr, 2)

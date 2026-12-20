@@ -94,6 +94,10 @@ class FakeF5:
             on_progress(2, 2)
         if text == "BOOM":
             raise RuntimeError("boom")
+        if text == "NAN":  # what real F5-TTS returns when the reference clip is silent
+            return np.full(SR, np.nan, dtype=np.float32), SR
+        if text == "SILENCE":
+            return np.zeros(SR, dtype=np.float32), SR
         return tone(1.0), SR
 
 

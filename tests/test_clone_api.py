@@ -1,5 +1,9 @@
 """Voice cloning endpoints: /clone/voices and /clone/jobs."""
+import io
+
+import numpy as np
 import pytest
+import soundfile as sf
 
 from backend import clone_api, config
 from tests.conftest import add_voice, wait_for_job, wav_bytes
@@ -139,6 +143,16 @@ def test_engine_failure_is_reported_on_the_job(env):
     assert r.status_code == 409 and "error" in r.json()["detail"]
 
 
+@pytest.mark.parametrize("text", ["NAN", "SILENCE"])
+def test_unusable_audio_is_an_error_not_a_success(env, text):
+    voice_id = add_voice(env.client).json()["id"]
+    job_id = env.client.post("/clone/jobs", json={"voice_id": voice_id, "text": text}).json()["id"]
+    job = wait_for_job(env.client, job_id)
+    assert job["status"] == "error"
+    assert "no usable audio" in job["error"] and "silent" in job["error"]
+    assert list(env.outputs.glob("clone_*.wav")) == []  # no broken file is saved
+
+
 def test_job_for_unknown_voice_is_404(env):
     r = env.client.post("/clone/jobs", json={"voice_id": "nobody-000000", "text": "Hello"})
     assert r.status_code == 404 and env.f5.calls == []
@@ -165,3 +179,26 @@ def test_job_settings_are_validated(env, extra):
 def test_unknown_job_is_404_everywhere(env):
     assert env.client.get("/clone/jobs/nope").status_code == 404
     assert env.client.get("/clone/jobs/nope/audio").status_code == 404
+
+
+def silent_wav(seconds=3.0, sr=24000):
+    buf = io.BytesIO()
+    sf.write(buf, np.zeros(int(seconds * sr), dtype=np.float32), sr, format="WAV", subtype="PCM_16")
+    return buf.getvalue()
+
+
+def test_silent_recording_is_rejected(env):
+    r = env.client.post("/clone/voices", data={"name": "Quiet", "ref_text": "Hello there"},
+                        files={"audio": ("ref.wav", silent_wav(), "audio/wav")})
+    assert r.status_code == 422
+    assert "silent" in r.json()["detail"]
+    assert env.client.get("/clone/voices").json() == []  # nothing was saved
+
+
+def test_quiet_but_real_speech_is_accepted(env):
+    quiet = (0.05 * np.sin(2 * np.pi * 220 * np.arange(72000) / 24000)).astype(np.float32)  # 5% of full scale
+    buf = io.BytesIO()
+    sf.write(buf, quiet, 24000, format="WAV", subtype="PCM_16")
+    r = env.client.post("/clone/voices", data={"name": "Soft", "ref_text": "Hello there"},
+                        files={"audio": ("ref.wav", buf.getvalue(), "audio/wav")})
+    assert r.status_code == 201

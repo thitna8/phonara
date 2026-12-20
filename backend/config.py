@@ -50,4 +50,5 @@ CLONE_DEFAULT_STEPS = 8      # benchmarked: 8 steps + guidance off = fastest usa
 CLONE_DEFAULT_CFG = 0.0
 CLONE_CHUNK_CHARS = 150      # text is split into sentence groups of about this size and generated one by one
 REF_MIN_SECONDS = 2.0
+REF_MIN_PEAK = 0.01          # a reference whose loudest moment is below 1% of full scale counts as silent
 REF_MAX_SECONDS = 12.0       # F5-TTS clips longer references itself, which would break the transcript match
