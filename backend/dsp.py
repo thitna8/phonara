@@ -51,6 +51,18 @@ def soften(audio: np.ndarray, sr: int, amount: float) -> np.ndarray:
     return np.fft.irfft(spectrum, n=len(audio)).astype(np.float32)
 
 
+_WHISPER_SMOOTH_BINS = 13  # about 300 Hz at 24 kHz with 1024-sample frames: wider than the gap between harmonics
+
+
+def _smooth_over_frequency(magnitude: np.ndarray, width: int) -> np.ndarray:
+    """Moving average along the frequency axis of every frame."""
+    left = width // 2
+    padded = np.pad(magnitude, ((0, 0), (left, width - 1 - left)), mode="edge")
+    sums = np.cumsum(padded, axis=1, dtype=np.float64)
+    sums = np.concatenate([np.zeros((len(sums), 1)), sums], axis=1)
+    return ((sums[:, width:] - sums[:, :-width]) / width).astype(np.float32)
+
+
 def whisperize(audio: np.ndarray, amount: float, seed: int = 0) -> np.ndarray:
     """Keep the loudness shape and spectral colour of the speech but drive it with noise instead of the voice.
 
@@ -65,7 +77,9 @@ def whisperize(audio: np.ndarray, amount: float, seed: int = 0) -> np.ndarray:
     padded = np.concatenate([np.zeros(size, np.float32), audio.astype(np.float32), np.zeros(size, np.float32)])
     frames = 1 + (len(padded) - size) // hop
     idx = np.arange(size)[None, :] + hop * np.arange(frames)[:, None]
-    magnitude = np.abs(np.fft.rfft(padded[idx] * win, axis=1))
+    # Smooth across frequency so only the broad tone colour (the formants) is kept. Without this the noise
+    # would copy the individual voice harmonics and the whisper would still carry a faint pitch.
+    magnitude = _smooth_over_frequency(np.abs(np.fft.rfft(padded[idx] * win, axis=1)), _WHISPER_SMOOTH_BINS)
     noise = np.random.default_rng(seed).standard_normal(len(padded)).astype(np.float32)
     n_spec = np.fft.rfft(noise[idx] * win, axis=1)
     n_spec /= np.abs(n_spec) + 1e-9  # keep only the phase of the noise

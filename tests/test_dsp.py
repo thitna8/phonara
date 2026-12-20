@@ -151,3 +151,36 @@ def test_whisper_follows_the_loudness_of_the_speech():
     half = len(w) // 2
     rms = lambda x: float(np.sqrt(np.mean(x.astype(np.float64) ** 2)))  # noqa: E731
     assert rms(w[half:]) / rms(w[:half]) == pytest.approx(8.0, rel=0.25)
+
+
+def voiced_like(f0=124.0, seconds=1.0):
+    """Harmonics of f0 shaped by two broad 'formants', so it has a clear pitch like a voice."""
+    t = np.arange(int(SR * seconds)) / SR
+    out = np.zeros_like(t)
+    for k in range(1, int(4000 / f0)):
+        f = k * f0
+        out += np.exp(-(((f - 600) / 400) ** 2) - 0.0) * np.sin(2 * np.pi * f * t)
+        out += 0.6 * np.exp(-(((f - 1800) / 700) ** 2)) * np.sin(2 * np.pi * f * t)
+    return (0.2 * out / np.max(np.abs(out))).astype(np.float32)
+
+
+def periodicity(audio, low_hz=70, high_hz=350):
+    """0 for noise, close to 1 for a clean repeating pitch."""
+    x = audio.astype(np.float64) - audio.mean()
+    ac = np.correlate(x, x, "full")[len(x) - 1:]
+    lo, hi = int(SR / high_hz), int(SR / low_hz)
+    return float(ac[lo:hi].max() / ac[0])
+
+
+def test_whisper_has_no_pitch_left_in_it():
+    voice = voiced_like()
+    assert periodicity(voice) > 0.8  # the test signal really is pitched
+    assert periodicity(dsp.whisperize(voice, 1.0)) < 0.25
+
+
+def test_whisper_keeps_the_tone_colour_of_the_voice():
+    voice = voiced_like()
+    w = dsp.whisperize(voice, 1.0)
+    low, high = band_energy(w, 0) - band_energy(w, 2500), band_energy(w, 2500)
+    vlow, vhigh = band_energy(voice, 0) - band_energy(voice, 2500), band_energy(voice, 2500)
+    assert (low / max(high, 1e-12)) > 0.1 * (vlow / max(vhigh, 1e-12))  # still dark where the voice was dark

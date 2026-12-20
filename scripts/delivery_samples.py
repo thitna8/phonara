@@ -3,6 +3,7 @@ r"""Makes sample WAVs of every delivery style, so you can listen and judge them.
 Run from the project folder with the venv active:
     python scripts\delivery_samples.py                  (default voice: am_adam)
     python scripts\delivery_samples.py --voice bm_george
+    python scripts\delivery_samples.py --file scripts\example_film_script.txt     (your own marked-up script)
 Files go to outputs\delivery_samples\ . Takes about a minute on CPU.
 """
 import argparse
@@ -17,7 +18,7 @@ import soundfile as sf  # noqa: E402
 
 from backend import delivery as dv  # noqa: E402
 from backend.render import render_script  # noqa: E402
-from backend.script_markup import Selection  # noqa: E402
+from backend.script_markup import ScriptError, Selection  # noqa: E402
 
 SR = 24000
 LINE = "The door was open. Nobody could remember leaving it that way."
@@ -55,6 +56,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--voice", default="am_adam", help="Kokoro voice id (default am_adam)")
     parser.add_argument("--out", default="outputs/delivery_samples", help="folder for the WAV files")
+    parser.add_argument("--file", help="render this marked-up script into one WAV instead of the standard samples")
     args = parser.parse_args()
 
     from backend.engine import VOICES, KokoroEngine  # imported late: loads torch
@@ -68,7 +70,21 @@ def main() -> None:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    for name, audio in build_samples(lambda text, speed: engine.synth(text, args.voice, speed)):
+
+    def synth(text, speed):
+        return engine.synth(text, args.voice, speed)
+
+    if args.file:
+        script = Path(args.file).read_text(encoding="utf-8")
+        try:
+            audio = render_script(synth, script, SR, progress=lambda done, total: print(f"  sentence {done}/{total}", end="\r"))
+        except ScriptError as e:
+            sys.exit(f"Problem in the script: {e}")
+        path = out_dir / f"{Path(args.file).stem}_{args.voice}.wav"
+        sf.write(path, audio, SR, subtype="PCM_16")
+        print(f"\n{path}  ({len(audio) / SR:.1f} s, made in {time.perf_counter() - t0:.0f} s)")
+        return
+    for name, audio in build_samples(synth):
         path = out_dir / f"{name}.wav"
         sf.write(path, audio, SR, subtype="PCM_16")
         print(f"{path.name:<48}{len(audio) / SR:6.1f} s", flush=True)

@@ -84,7 +84,7 @@ STYLES: tuple[Style, ...] = (
     _s("calm-reflective", "Calm & Reflective", "Unhurried and gentle.",
        pitch=-0.5, speed=0.9, pause=1.3, softness=0.3, gain_db=-2.0),
     _s("whispering", "Whispering", "Breath instead of voice.",
-       whisper=1.0, speed=0.92, pause=1.2, softness=0.2, gain_db=2.0),
+       whisper=1.0, speed=0.92, pause=1.2, softness=0.2, gain_db=-2.0),
     _s("dramatic", "Dramatic", "Weighty, with room to land each line.",
        pitch=-1.0, speed=0.92, pause=1.6, gain_db=1.0),
     _s("suspenseful", "Suspenseful", "Held back, with tense gaps.",
