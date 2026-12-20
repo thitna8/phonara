@@ -13,6 +13,11 @@ Phonara combines two open models behind one small web app:
 
 It is built for ordinary laptops. No graphics card is needed, and it is tuned to run in 16 GB of RAM.
 
+<p align="center">
+  <img src="docs/text-to-speech.png" alt="Phonara Text to Speech tab with a generated result" width="48%">
+  <img src="docs/voice-cloning.png" alt="Phonara Voice Cloning tab with the add-voice form and consent checkbox" width="48%">
+</p>
+
 ## Features
 
 - 11 Kokoro voices (US and UK, female and male), speed from 0.5x to 2x, up to 5,000 characters per request.
