@@ -29,6 +29,7 @@ export default function AddVoice({ online, onAdded }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
+  const [consent, setConsent] = useState(false)
   const fileInput = useRef(null)
 
   async function pickFile(e) {
@@ -42,7 +43,7 @@ export default function AddVoice({ online, onAdded }) {
     duration !== null && (duration < MIN_SECONDS || duration > MAX_SECONDS)
       ? `This clip is ${duration.toFixed(1)} s. Use ${MIN_SECONDS} to ${MAX_SECONDS} seconds.`
       : ''
-  const canSave = online && !busy && name.trim() && refText.trim().length >= 3 && file && !lengthProblem
+  const canSave = online && !busy && name.trim() && refText.trim().length >= 3 && file && !lengthProblem && consent
 
   async function save() {
     setBusy(true)
@@ -55,6 +56,7 @@ export default function AddVoice({ online, onAdded }) {
       setRefText('')
       setFile(null)
       setDuration(null)
+      setConsent(false)
       if (fileInput.current) fileInput.current.value = ''
       onAdded(voice)
     } catch (e) {
@@ -87,6 +89,11 @@ export default function AddVoice({ online, onAdded }) {
       <label className="field">
         <span>What is said in the recording (exact words)</span>
         <textarea value={refText} maxLength={400} rows={3} onChange={(e) => setRefText(e.target.value)} placeholder="Type the exact words spoken in the clip." />
+      </label>
+
+      <label className="consent">
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <span>I own this voice, or the speaker has given me permission to clone it.</span>
       </label>
 
       <div className="actions">

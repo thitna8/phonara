@@ -23,10 +23,11 @@ function stubAudio(duration) {
 const clip = () => new File(['audio'], 'ref.wav', { type: 'audio/wav' })
 const saveButton = () => screen.getByRole('button', { name: /Save voice|Saving/ })
 
-async function fillIn(user, { name = 'Anna', text = 'Hello there friend', file = clip() } = {}) {
+async function fillIn(user, { name = 'Anna', text = 'Hello there friend', file = clip(), consent = true } = {}) {
   if (name) await user.type(screen.getByPlaceholderText('e.g. My voice'), name)
   if (text) await user.type(screen.getByPlaceholderText(/exact words spoken/), text)
   if (file) await user.upload(screen.getByLabelText(/Reference recording/), file)
+  if (consent) await user.click(screen.getByRole('checkbox', { name: /permission to clone/ }))
 }
 
 describe('form validation', () => {
@@ -41,6 +42,17 @@ describe('form validation', () => {
     render(<AddVoice online onAdded={() => {}} />)
     await fillIn(user)
     expect(await screen.findByText('Clip length: 5.0 s ✓')).toBeInTheDocument()
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('needs the consent box ticked', async () => {
+    stubAudio(5)
+    const user = userEvent.setup()
+    render(<AddVoice online onAdded={() => {}} />)
+    await fillIn(user, { consent: false })
+    await screen.findByText(/Clip length/)
+    expect(saveButton()).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: /permission to clone/ }))
     expect(saveButton()).toBeEnabled()
   })
 
@@ -105,6 +117,7 @@ describe('saving', () => {
     expect(screen.getByPlaceholderText('e.g. My voice')).toHaveValue('')
     expect(screen.getByPlaceholderText(/exact words spoken/)).toHaveValue('')
     expect(saveButton()).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: /permission to clone/ })).not.toBeChecked() // each voice needs its own consent
   })
 
   it('shows the server error and keeps the form filled in', async () => {
