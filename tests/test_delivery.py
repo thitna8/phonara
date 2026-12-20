@@ -131,3 +131,9 @@ def test_gaps_follow_the_pause_multiplier():
     d = dv.combine(["slow-deliberate"])
     assert d.sentence_gap() == pytest.approx(dv.SENTENCE_GAP_SECONDS * 1.6)
     assert math.isclose(dv.Delivery().paragraph_gap(), dv.PARAGRAPH_GAP_SECONDS)
+
+
+def test_describe_styles_lists_only_the_controls_a_style_changes():
+    by_id = {s["id"]: s for s in dv.describe_styles("kokoro")}
+    assert by_id["slow-deliberate"]["effect"] == {"speed": 0.8, "pause": 1.6}
+    assert by_id["whispering"]["effect"]["whisper"] == 1.0

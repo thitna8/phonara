@@ -113,3 +113,14 @@ def test_offsets_are_right_for_plain_text_between_tags():
     sections = parse_script(script)
     assert [script[s.start:s.end] for s in sections] == ["Intro words. ", "Big moment.", " Outro words."]
     assert [s.text for s in sections] == ["Intro words. ", "Big moment.", " Outro words."]
+
+
+def test_clashing_default_styles_are_reported_without_a_line_number():
+    with pytest.raises(ScriptError, match="cannot be combined") as info:
+        parse_script("Hi.", Selection(("whispering", "excited")))
+    assert "line" not in str(info.value)
+
+
+def test_unknown_default_style_is_reported():
+    with pytest.raises(ScriptError, match="Unknown style 'nope'"):
+        parse_script("Hi.", Selection(("nope",)))

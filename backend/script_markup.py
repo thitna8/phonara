@@ -23,9 +23,9 @@ _OPTION = re.compile(r"(intensity|pace)=(\d{1,3})")
 
 
 class ScriptError(ValueError):
-    def __init__(self, message: str, position: int, script: str) -> None:
+    def __init__(self, message: str, position: int, script: str, show_line: bool = True) -> None:
         line = script.count("\n", 0, position) + 1
-        super().__init__(f"{message} (line {line})")
+        super().__init__(f"{message} (line {line})" if show_line else message)
         self.position = position
         self.line = line
 
@@ -57,6 +57,10 @@ class Section:
 
 def parse_script(script: str, default: Selection | None = None) -> list[Section]:
     default = default or Selection()
+    try:
+        dv.check_styles(default.styles)
+    except (dv.UnknownStyleError, dv.StyleConflictError) as e:
+        raise ScriptError(str(e), 0, script, show_line=False) from None
     sections: list[Section] = []
     buffer: list[str] = []
     buffer_start = 0

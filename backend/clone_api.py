@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from . import config, voice_store
 from .f5_engine import F5Engine
 from .jobs import JobManager
+from .script_markup import ScriptError, Selection, parse_script
 
 router = APIRouter(prefix="/clone", tags=["voice cloning"])
 engine = F5Engine()
@@ -23,6 +24,8 @@ class JobRequest(BaseModel):
     cfg_strength: float = Field(config.CLONE_DEFAULT_CFG, ge=0.0, le=4.0)
     speed: float = Field(1.0, ge=0.5, le=2.0)
     seed: int | None = Field(None, ge=0, le=2**31 - 1)
+    styles: list[str] = Field(default_factory=list)  # delivery styles for text outside any [style]...[/] tag
+    intensity: float = Field(1.0, ge=0.0, le=1.0)
 
 
 @router.get("/voices")
@@ -70,7 +73,12 @@ def create_job(req: JobRequest):
         raise HTTPException(422, "Text is empty")
     if voice_store.get_voice(req.voice_id) is None:
         raise HTTPException(404, f"Unknown voice '{req.voice_id}'. See GET /clone/voices")
-    job = jobs.submit(req.voice_id, req.text.strip(), req.nfe_step, req.cfg_strength, req.speed, req.seed)
+    default = Selection(tuple(req.styles), req.intensity)
+    try:
+        parse_script(req.text, default)
+    except ScriptError as e:
+        raise HTTPException(422, str(e)) from None
+    job = jobs.submit(req.voice_id, req.text.strip(), req.nfe_step, req.cfg_strength, req.speed, req.seed, default)
     return _view(job)
 
 

@@ -28,10 +28,11 @@ def split_paragraphs(text: str) -> list[list[str]]:
             piece = match.strip()
             if not piece:
                 continue
-            if sentences and not any(c.isalnum() for c in piece):
-                sentences[-1] += piece
-            else:
-                sentences.append(piece)
+            if not any(c.isalnum() for c in piece):
+                if sentences:
+                    sentences[-1] += piece  # trailing "..." or "!" belongs to the sentence before it
+                continue  # nothing to say before the first real sentence
+            sentences.append(piece)
         if sentences:
             paragraphs.append(sentences)
     return paragraphs

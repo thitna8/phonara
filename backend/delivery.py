@@ -205,5 +205,7 @@ def describe_styles(engine: str) -> list[dict]:
         if not style_supported(s.id, engine):
             continue
         clashes = sorted({b for pair in CONFLICTS if s.id in pair for b in pair if b != s.id})
-        out.append({"id": s.id, "name": s.name, "blurb": s.blurb, "conflicts": clashes})
+        neutral = Delivery()
+        changes = {n: getattr(s.effect, n) for n in LIMITS if getattr(s.effect, n) != getattr(neutral, n)}
+        out.append({"id": s.id, "name": s.name, "blurb": s.blurb, "conflicts": clashes, "effect": changes})
     return out

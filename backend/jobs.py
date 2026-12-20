@@ -10,6 +10,8 @@ import numpy as np
 import soundfile as sf
 
 from . import config, voice_store
+from .render import render_script
+from .script_markup import Selection, parse_script
 
 log = logging.getLogger("phonara.jobs")
 
@@ -23,6 +25,7 @@ class Job:
     cfg_strength: float
     speed: float
     seed: int | None
+    default: Selection = field(default_factory=Selection)  # delivery for text outside any style tag
     status: str = "queued"          # queued | running | done | error
     chunks_done: int = 0
     chunks_total: int = 0
@@ -36,6 +39,7 @@ class Job:
     def to_dict(self) -> dict:
         d = asdict(self)
         d.pop("text")
+        d["delivery"] = d.pop("default")
         d["text_chars"] = len(self.text)
         end = self.finished or time.time()
         d["elapsed_seconds"] = round(end - self.started, 1) if self.started else 0.0
@@ -61,8 +65,8 @@ class JobManager:
     def stop(self) -> None:
         self._q.put(None)
 
-    def submit(self, voice_id, text, nfe_step, cfg_strength, speed, seed) -> Job:
-        job = Job(uuid.uuid4().hex[:12], voice_id, text, nfe_step, cfg_strength, speed, seed)
+    def submit(self, voice_id, text, nfe_step, cfg_strength, speed, seed, default: Selection | None = None) -> Job:
+        job = Job(uuid.uuid4().hex[:12], voice_id, text, nfe_step, cfg_strength, speed, seed, default or Selection())
         with self._lock:
             self._jobs[job.id] = job
             self._prune()
@@ -94,6 +98,22 @@ class JobManager:
                 return
             self._run(job)
 
+    def _run_styled(self, job: Job, meta: dict, progress) -> tuple[np.ndarray, int]:
+        """A script with delivery styles: one engine call per sentence, shaped by its section's style."""
+        ref, calls = voice_store.ref_path(job.voice_id), [0]
+
+        def synth(text: str, speed: float) -> np.ndarray:
+            k, calls[0] = calls[0], calls[0] + 1
+            seed = None if job.seed is None else job.seed + k * 1000
+            wav, sr = self.engine.synth(ref, meta["ref_text"], text, job.nfe_step, job.cfg_strength,
+                                        min(max(speed * job.speed, 0.5), 2.0), seed, None)
+            if sr != config.SAMPLE_RATE:
+                raise RuntimeError(f"The clone model returned {sr} Hz audio, expected {config.SAMPLE_RATE} Hz")
+            return np.asarray(wav, dtype=np.float32)
+
+        wav = render_script(synth, job.text, config.SAMPLE_RATE, job.default, engine="f5", progress=progress)
+        return wav, config.SAMPLE_RATE
+
     def _run(self, job: Job) -> None:
         job.status, job.started = "running", time.time()
         log.info("Job %s started: voice=%s, %d chars, %d steps", job.id[:6], job.voice_id, len(job.text), job.nfe_step)
@@ -105,8 +125,12 @@ class JobManager:
             def progress(done: int, total: int) -> None:
                 job.chunks_done, job.chunks_total = done, total
 
-            wav, sr = self.engine.synth(voice_store.ref_path(job.voice_id), meta["ref_text"], job.text,
-                                        job.nfe_step, job.cfg_strength, job.speed, job.seed, progress)
+            sections = parse_script(job.text, job.default)
+            if job.default.styles or any(s.tagged for s in sections):
+                wav, sr = self._run_styled(job, meta, progress)
+            else:  # plain text: the engine splits it into chunks itself
+                wav, sr = self.engine.synth(voice_store.ref_path(job.voice_id), meta["ref_text"], job.text,
+                                            job.nfe_step, job.cfg_strength, job.speed, job.seed, progress)
             if not np.isfinite(wav).all() or float(np.max(np.abs(wav), initial=0.0)) < 1e-4:
                 raise RuntimeError("The model produced no usable audio. This usually means the reference "
                                    "recording is silent or its transcript does not match what is said. "

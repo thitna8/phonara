@@ -95,3 +95,8 @@ def test_empty_script_and_script_errors():
         render_script(FakeSynth(), "  [sad] [/]  ", SR)
     with pytest.raises(ScriptError):
         render_script(FakeSynth(), "[sad]unclosed", SR)
+
+
+def test_a_leading_fragment_without_letters_is_dropped_not_spoken():
+    assert split_paragraphs("... Hello there.") == [["Hello there."]]
+    assert split_paragraphs("?! ...") == []
