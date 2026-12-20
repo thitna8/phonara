@@ -1,5 +1,6 @@
 """Phonara backend (Stage 4: Kokoro text-to-speech)."""
 import io
+import logging
 import re
 import time
 from contextlib import asynccontextmanager
@@ -14,6 +15,11 @@ from pydantic import BaseModel, Field
 
 from . import clone_api, config
 from .engine import VOICES, KokoroEngine
+from .f5_engine import start_idle_unloader
+from .logging_setup import setup_logging
+
+setup_logging()
+log = logging.getLogger("phonara.api")
 
 engine = KokoroEngine()
 
@@ -21,14 +27,16 @@ engine = KokoroEngine()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     t0 = time.perf_counter()
-    print("Loading Kokoro model ...", flush=True)
+    log.info("Loading Kokoro model ...")
     engine.load()
-    print(f"Model loaded in {time.perf_counter() - t0:.1f}s. Warming up ...", flush=True)
+    log.info("Model loaded in %.1fs. Warming up ...", time.perf_counter() - t0)
     t1 = time.perf_counter()
     engine.synth("Warm up.", "af_heart", 1.0)
-    print(f"Ready. Warm-up took {time.perf_counter() - t1:.1f}s", flush=True)
+    log.info("Ready. Warm-up took %.1fs. Logs: %s", time.perf_counter() - t1, config.LOG_DIR)
     clone_api.jobs.start()
+    stop_idle_unloader = start_idle_unloader(clone_api.engine, config.F5_IDLE_SECONDS)
     yield
+    stop_idle_unloader()
     clone_api.jobs.stop()
 
 
@@ -42,6 +50,21 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Content-Disposition", "X-Audio-Seconds", "X-Generation-Seconds"],
 )
+
+
+@app.middleware("http")
+async def log_requests(request, call_next):
+    """Log every change (POST/DELETE) and every error. Plain GETs (polling, static files) stay quiet."""
+    t0 = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        log.exception("%s %s crashed", request.method, request.url.path)
+        raise
+    if request.method != "GET" or response.status_code >= 400:
+        log.info("%s %s -> %d (%.2fs)", request.method, request.url.path, response.status_code,
+                 time.perf_counter() - t0)
+    return response
 
 
 class TTSRequest(BaseModel):
@@ -86,6 +109,8 @@ def tts(req: TTSRequest):
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from None
     gen_seconds = time.perf_counter() - t0
+    log.info("tts: voice=%s, %d chars -> %.1fs of audio in %.1fs", req.voice, len(text),
+             len(audio) / config.SAMPLE_RATE, gen_seconds)
 
     buf = io.BytesIO()
     sf.write(buf, audio, config.SAMPLE_RATE, format="WAV", subtype="PCM_16")
@@ -119,4 +144,4 @@ def mount_frontend(application: FastAPI, dist) -> bool:
 
 
 if not mount_frontend(app, config.FRONTEND_DIST):
-    print("No frontend build found (frontend/dist). API only; run 'npm run build' in frontend/.", flush=True)
+    log.warning("No frontend build found (frontend/dist). API only; run 'npm run build' in frontend/.")

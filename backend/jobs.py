@@ -1,4 +1,5 @@
 """Background clone jobs: one worker thread, in-memory job list."""
+import logging
 import queue
 import threading
 import time
@@ -8,6 +9,8 @@ from dataclasses import asdict, dataclass, field
 import soundfile as sf
 
 from . import config, voice_store
+
+log = logging.getLogger("phonara.jobs")
 
 
 @dataclass
@@ -92,6 +95,7 @@ class JobManager:
 
     def _run(self, job: Job) -> None:
         job.status, job.started = "running", time.time()
+        log.info("Job %s started: voice=%s, %d chars, %d steps", job.id[:6], job.voice_id, len(job.text), job.nfe_step)
         try:
             meta = voice_store.get_voice(job.voice_id)
             if meta is None:
@@ -106,7 +110,9 @@ class JobManager:
             sf.write(str(config.OUTPUT_DIR / name), wav, sr, subtype="PCM_16")
             job.filename, job.audio_seconds = name, round(len(wav) / sr, 2)
             job.status = "done"
+            log.info("Job %s done: %.1fs of audio in %.1fs", job.id[:6], job.audio_seconds, time.time() - job.started)
         except Exception as e:  # noqa: BLE001  (report any failure to the client instead of killing the worker)
             job.status, job.error = "error", f"{type(e).__name__}: {e}"
+            log.error("Job %s failed: %s", job.id[:6], job.error, exc_info=True)
         finally:
             job.finished = time.time()

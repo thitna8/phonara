@@ -5,7 +5,9 @@ whole suite runs in seconds on any machine (and in CI) without downloading anyth
 """
 import contextlib
 import io
+import os
 import sys
+import tempfile
 import time
 import types
 from types import SimpleNamespace
@@ -29,10 +31,15 @@ def _install_stub_modules() -> None:
 
 
 _install_stub_modules()
+os.environ.setdefault("LVAI_LOG_DIR", tempfile.mkdtemp(prefix="phonara-test-logs-"))  # never write logs/ in the repo
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend import clone_api, config, main  # noqa: E402
+from backend import config  # noqa: E402
+
+config.FRONTEND_DIST = config.ROOT / "no-frontend-in-tests"  # results must not depend on a local frontend build
+
+from backend import clone_api, main  # noqa: E402
 from backend.jobs import JobManager  # noqa: E402
 
 SR = 24000
@@ -74,6 +81,9 @@ class FakeF5:
 
     def __init__(self) -> None:
         self.calls: list[dict] = []
+
+    def unload_if_idle(self, idle_seconds, now=None):
+        return False
 
     def synth(self, ref_wav, ref_text, text, nfe_step, cfg_strength, speed, seed=None, on_progress=None):
         self.calls.append(dict(ref_wav=ref_wav, ref_text=ref_text, text=text, nfe_step=nfe_step,

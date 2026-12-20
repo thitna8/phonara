@@ -31,6 +31,7 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 FRONTEND_DIST = ROOT / "frontend" / "dist"  # built UI (npm run build), served by the backend if present
 OUTPUT_DIR = ROOT / "outputs"
+LOG_DIR = Path(os.environ.get("LVAI_LOG_DIR", str(ROOT / "logs")))
 VOICES_DIR = ROOT / "voices"
 OUTPUT_DIR.mkdir(exist_ok=True)
 VOICES_DIR.mkdir(exist_ok=True)
@@ -43,6 +44,8 @@ NUM_THREADS = int(os.environ.get("LVAI_THREADS", "8"))
 # --- Voice cloning (F5-TTS, CPU) ---
 F5_THREADS = int(os.environ.get("LVAI_F5_THREADS", "8"))
 CLONE_MAX_CHARS = int(os.environ.get("LVAI_CLONE_MAX_CHARS", "1000"))
+# Free the F5 model (about 1.4 GB of RAM) after this many idle seconds. 0 keeps it loaded forever.
+F5_IDLE_SECONDS = int(os.environ.get("LVAI_F5_IDLE_SECONDS", "600"))
 CLONE_DEFAULT_STEPS = 8      # benchmarked: 8 steps + guidance off = fastest usable setting on this CPU
 CLONE_DEFAULT_CFG = 0.0
 CLONE_CHUNK_CHARS = 150      # text is split into sentence groups of about this size and generated one by one
