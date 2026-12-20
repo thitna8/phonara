@@ -17,6 +17,16 @@ summary for convenience and is not legal advice. Check each project's own licens
 weights that do not allow commercial use, so do not use cloned output in a commercial product or service without
 checking the license first. If you want a commercial setup, you would need a cloning model with a license that allows it.
 
+## Web demo (in-browser Text to Speech)
+
+| Component | Used for | License |
+| --- | --- | --- |
+| [kokoro-js](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) | Running Kokoro in the browser | See its package (Apache-2.0 weights) |
+| [Transformers.js](https://github.com/huggingface/transformers.js) and ONNX Runtime Web | Model inference in the browser | Apache-2.0 and MIT |
+| [Kokoro-82M ONNX weights](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | Loaded by the visitor's browser from Hugging Face | Apache-2.0 (same model as above) |
+
+The model files are not stored in this repository. The visitor's browser downloads them directly from Hugging Face.
+
 ## Other software
 
 | Component | Used for | License |
