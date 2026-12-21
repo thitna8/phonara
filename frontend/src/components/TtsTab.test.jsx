@@ -223,7 +223,7 @@ describe('delivery styles', () => {
     await renderReady()
     fireEvent.change(text(), { target: { value: '[sad]never closed' } })
     expect(await screen.findByRole('alert')).toHaveTextContent('never closed')
-    expect(generateButton()).toBeDisabled()
+    await waitFor(() => expect(generateButton()).toBeDisabled())
     fireEvent.change(text(), { target: { value: '' } })
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })

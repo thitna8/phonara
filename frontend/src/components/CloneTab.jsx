@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { cloneJobAudioUrl, deleteClonedVoice, getClonedVoices, getCloneJobs, startCloneJob } from '../api.js'
+import { cloneJobAudioUrl, deleteClonedVoice, getClonedVoices, getCloneJobs, getDelivery, startCloneJob } from '../api.js'
+import { plainText } from '../markup.js'
 import AddVoice from './AddVoice.jsx'
+import StyleEditor from './StyleEditor.jsx'
 
 const PRESETS = {
   fast: { label: 'Fast (8 steps)', nfe_step: 8, cfg_strength: 0 },
@@ -8,6 +10,7 @@ const PRESETS = {
   best: { label: 'Best quality (16 steps + guidance, about 3× slower)', nfe_step: 16, cfg_strength: 2 },
 }
 
+const NO_STYLE = { styles: [], intensity: 1 }
 const META_KEY = 'phonara.cloneJobMeta'
 
 function loadMeta() {
@@ -37,6 +40,9 @@ export default function CloneTab({ online, maxChars }) {
   const [text, setText] = useState('This is my cloned voice, generated on my own computer.')
   const [preset, setPreset] = useState('fast')
   const [speed, setSpeed] = useState(1)
+  const [catalog, setCatalog] = useState(null)
+  const [whole, setWhole] = useState(NO_STYLE)
+  const [problem, setProblem] = useState('')
   const [jobs, setJobs] = useState([])
   const [meta, setMeta] = useState(loadMeta)
   const [busy, setBusy] = useState(false)
@@ -61,6 +67,11 @@ export default function CloneTab({ online, maxChars }) {
     return () => {
       stopped = true
     }
+  }, [online])
+
+  useEffect(() => {
+    if (!online) return
+    getDelivery().then((d) => setCatalog(d.engines.f5 ?? null)).catch(() => {})
   }, [online])
 
   // Poll the job list: quickly while something is running, slowly otherwise.
@@ -97,7 +108,7 @@ export default function CloneTab({ online, maxChars }) {
   }
 
   const trimmed = text.trim()
-  const canGenerate = online && !busy && selected && trimmed.length > 0 && text.length <= maxChars
+  const canGenerate = online && !busy && selected && trimmed.length > 0 && text.length <= maxChars && !problem
 
   async function generate() {
     setBusy(true)
@@ -110,10 +121,12 @@ export default function CloneTab({ online, maxChars }) {
         nfe_step: p.nfe_step,
         cfg_strength: p.cfg_strength,
         speed,
+        styles: whole.styles,
+        intensity: whole.intensity,
       })
       const voiceName = voices.find((v) => v.id === selected)?.name ?? selected
       setMeta((prev) => {
-        const next = { ...prev, [job.id]: { voiceName, snippet: trimmed.slice(0, 70) } }
+        const next = { ...prev, [job.id]: { voiceName, snippet: plainText(trimmed).slice(0, 70) } }
         saveMeta(next)
         return next
       })
@@ -163,13 +176,16 @@ export default function CloneTab({ online, maxChars }) {
 
       <div className="subcard">
         <h3>3. Make speech in that voice</h3>
-        <label className="field">
-          <span>Text</span>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} />
-          <small className={text.length > maxChars ? 'warn' : 'muted'}>
-            {text.length.toLocaleString()} / {maxChars.toLocaleString()} characters
-          </small>
-        </label>
+        <StyleEditor
+          value={text}
+          onChange={setText}
+          catalog={catalog}
+          engine="f5"
+          whole={whole}
+          onWholeChange={setWhole}
+          maxChars={maxChars}
+          onProblem={setProblem}
+        />
 
         <div className="row">
           <label className="field grow">
@@ -182,7 +198,7 @@ export default function CloneTab({ online, maxChars }) {
           </label>
           <label className="field grow">
             <span>Speed: {speed.toFixed(2)}×</span>
-            <input type="range" min="0.5" max="2" step="0.05" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
+            <input type="range" aria-label="Speed" min="0.5" max="2" step="0.05" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
           </label>
         </div>
 

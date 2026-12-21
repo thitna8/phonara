@@ -13,7 +13,7 @@ Phonara combines two open models behind one small web app:
 
 It is built for ordinary laptops. No graphics card is needed, and it is tuned to run in 16 GB of RAM.
 
-**[Try the live Text to Speech demo](https://thitna8.github.io/phonara/)**: it runs entirely in your browser, nothing is uploaded. (The full app below also does voice cloning.)
+**[Try the live Text to Speech demo](https://thitna8.github.io/phonara/)**: it runs entirely in your browser, nothing is uploaded. (The full app below also does voice cloning and delivery styles; the demo reads plain text only.)
 
 <p align="center">
   <img src="docs/text-to-speech.png" alt="Phonara Text to Speech tab with a generated result" width="48%">
@@ -23,6 +23,7 @@ It is built for ordinary laptops. No graphics card is needed, and it is tuned to
 ## Features
 
 - 11 Kokoro voices (US and UK, female and male), speed from 0.5x to 2x, up to 5,000 characters per request.
+- **Voice direction**: 15 delivery styles (Deep & Mysterious, Whispering, Calm & Reflective, Documentary Narration and more). Apply one to a whole script or highlight parts and give each its own, combine styles that fit together, and set intensity and pace. Works for both Text to Speech and cloned voices. See [docs/voice-direction.md](docs/voice-direction.md).
 - Voice cloning from a clean 2 to 12 second recording plus its exact transcript. Three quality presets (Fast, Balanced, Best).
 - Cloning runs as a background job with a progress bar, so the page stays usable while it works.
 - Every result is saved as a WAV file in `outputs/` and can be downloaded from the browser.
@@ -98,6 +99,9 @@ Interactive documentation is available at http://127.0.0.1:8000/docs while the a
 | `GET /health` | Model status, thread count and limits |
 | `GET /voices` | The built-in Kokoro voices |
 | `POST /tts` | Text in, WAV out |
+| `GET /delivery` | Delivery styles each engine supports |
+| `POST /script/parse` | Check a script with style tags and return its sections |
+| `POST /narrate` | Text with style tags in, WAV out |
 | `GET /clone/voices` | Saved cloned voices |
 | `POST /clone/voices` | Save a reference clip with its transcript |
 | `DELETE /clone/voices/{id}` | Delete a cloned voice |
@@ -141,7 +145,8 @@ download. GitHub Actions runs the linters, the tests and a production build on e
 ```
 backend/    FastAPI app, engines, job queue, voice storage
 frontend/   React + Vite interface and its tests
-web-demo/   In-browser Text to Speech demo, published on GitHub Pages
+web-demo/   In-browser Text to Speech demo, published on GitHub Pages (plain text only, no delivery styles)
+docs/       Screenshots, voice direction guide and audio samples
 tests/      Backend tests
 scripts/    Setup, benchmarks and manual test scripts
 ```
@@ -152,6 +157,7 @@ scripts/    Setup, benchmarks and manual test scripts
 - Cloning needs a clean single-speaker clip and its exact transcript. A wrong transcript gives poor results.
 - Cloning on a CPU is slow (see Performance). Output quality depends heavily on the reference recording.
 - Voice cloning uses a model whose weights are licensed for non-commercial use only. See below.
+- Delivery styles are made from real controls (pace, pitch, pauses, loudness, softness, whisper), not acted emotion. Listen to the [samples](docs/voice-direction.md#samples) to judge them.
 - Windows is the supported platform. The code is cross-platform Python, but the install and start scripts are Windows only.
 
 ## Licenses

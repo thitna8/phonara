@@ -117,6 +117,24 @@ export default function StyleEditor({ value, onChange, catalog, engine, whole, o
         </small>
       </label>
 
+      {sections.length > 0 && (
+        <div className="sections" aria-label="Script sections">
+          {sections.map((s) => (
+            <button
+              key={s.start}
+              type="button"
+              className={s.tagged ? 'section tagged' : 'section'}
+              style={hue(s) === null ? undefined : { '--hue': hue(s) }}
+              onClick={() => showSection(s)}
+              title="Select this section in the text"
+            >
+              <strong>{label(s)}</strong>
+              <span>{s.text.trim().slice(0, 40)}{s.text.trim().length > 40 ? '…' : ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {catalog && (
         <div className="style-panel">
           <p className="muted hint">Highlight some text, choose one or more styles, then press Apply to selection.</p>
@@ -182,24 +200,6 @@ export default function StyleEditor({ value, onChange, catalog, engine, whole, o
             Clear
           </button>
         </p>
-      )}
-
-      {sections.length > 0 && (
-        <div className="sections" aria-label="Script sections">
-          {sections.map((s) => (
-            <button
-              key={s.start}
-              type="button"
-              className={s.tagged ? 'section tagged' : 'section'}
-              style={hue(s) === null ? undefined : { '--hue': hue(s) }}
-              onClick={() => showSection(s)}
-              title="Select this section in the text"
-            >
-              <strong>{label(s)}</strong>
-              <span>{s.text.trim().slice(0, 40)}{s.text.trim().length > 40 ? '…' : ''}</span>
-            </button>
-          ))}
-        </div>
       )}
 
       {problem && <p className="error" role="alert">{problem}</p>}
