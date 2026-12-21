@@ -32,6 +32,36 @@
           <small class="muted" id="count"></small>
         </label>
 
+        <div class="sections" id="sections" aria-label="Script sections" hidden></div>
+
+        <div class="style-panel">
+          <p class="muted hint">Highlight some text, choose one or more styles, then press Apply to selection.</p>
+          <div class="chips" id="chips" role="group" aria-label="Delivery styles"></div>
+          <div class="row">
+            <label class="field grow">
+              <span id="intensity-label">Intensity: 100%</span>
+              <input id="intensity" aria-label="Intensity" type="range" min="0" max="100" step="5" value="100" />
+            </label>
+            <label class="field grow">
+              <span id="pace-label">Pace: 100%</span>
+              <input id="pace" aria-label="Pace" type="range" min="50" max="150" step="5" value="100" />
+            </label>
+          </div>
+          <div class="actions">
+            <button type="button" class="primary" id="apply" disabled>Apply to selection</button>
+            <button type="button" id="use-whole" disabled>Use for whole script</button>
+            <button type="button" id="remove" disabled>Remove style from selection</button>
+          </div>
+          <p class="muted" id="style-note" role="status"></p>
+        </div>
+
+        <p class="whole" id="whole-line" hidden>
+          <strong>Whole script:</strong> <span id="whole-text"></span>
+          <small class="muted">(text without a style of its own)</small>
+          <button type="button" class="link" id="clear-whole">Clear</button>
+        </p>
+        <p class="error" id="problem" role="alert" hidden></p>
+
         <div class="row">
           <label class="field grow">
             <span>Voice</span>
@@ -39,7 +69,8 @@
           </label>
           <label class="field grow">
             <span id="speed-label">Speed: 1.00×</span>
-            <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1" />
+            <input id="speed" aria-label="Speed" type="range" min="0.5" max="2" step="0.05" value="1" />
+            <small class="muted" id="speed-note" hidden></small>
           </label>
         </div>
 

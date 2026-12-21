@@ -1,13 +1,16 @@
 import './style.css'
+import { createEditor } from './editor.js'
 import { VOICES } from './voices.js'
 
 const $ = (id) => document.getElementById(id)
 const MAX_CHARS = 10000
+const MAX_STYLED_PACE = 1.5 // a styled script accepts a pace of 0.5 to 1.5
 
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
 let busy = false
 let modelReady = false
 let resultUrl = ''
+let editor = null // created below, once the form exists
 
 // --- form setup ---
 for (const group of [...new Set(VOICES.map((v) => v.group))]) {
@@ -25,12 +28,37 @@ for (const group of [...new Set(VOICES.map((v) => v.group))]) {
 function updateCount() {
   const n = $('text').value.length
   $('count').textContent = `${n.toLocaleString()} / ${MAX_CHARS.toLocaleString()} characters`
-  $('go').disabled = busy || !$('text').value.trim()
+  $('go').disabled = busy || !$('text').value.trim() || Boolean(editor?.state().problem)
+  const speed = Number($('speed').value)
+  const styled = Boolean(editor?.state().styled)
+  $('speed-note').hidden = !styled
+  $('speed-note').textContent = `For text without a style of its own${speed > MAX_STYLED_PACE ? ' (limited to 1.5× in a styled script)' : ''}.`
 }
 $('text').addEventListener('input', updateCount)
 $('speed').addEventListener('input', () => {
   $('speed-label').textContent = `Speed: ${Number($('speed').value).toFixed(2)}×`
+  updateCount()
 })
+editor = createEditor(
+  {
+    text: $('text'),
+    chips: $('chips'),
+    intensity: $('intensity'),
+    intensityLabel: $('intensity-label'),
+    pace: $('pace'),
+    paceLabel: $('pace-label'),
+    apply: $('apply'),
+    useWhole: $('use-whole'),
+    remove: $('remove'),
+    note: $('style-note'),
+    sections: $('sections'),
+    wholeLine: $('whole-line'),
+    wholeText: $('whole-text'),
+    clearWhole: $('clear-whole'),
+    problem: $('problem'),
+  },
+  updateCount,
+)
 updateCount()
 
 // --- status helpers ---
@@ -99,5 +127,19 @@ $('go').addEventListener('click', () => {
     $('loadtext').textContent = 'Preparing the speech model…'
     setStatus('loading', 'Loading the model…')
   }
-  worker.postMessage({ type: 'generate', text: text.slice(0, MAX_CHARS), voice: $('voice').value, speed: Number($('speed').value) })
+  const { styled, whole } = editor.state()
+  const voice = $('voice').value
+  const speed = Number($('speed').value)
+  if (styled) {
+    worker.postMessage({
+      type: 'narrate',
+      script: text.slice(0, MAX_CHARS),
+      voice,
+      styles: whole.styles,
+      intensity: whole.intensity,
+      pace: Math.min(speed, MAX_STYLED_PACE),
+    })
+  } else {
+    worker.postMessage({ type: 'generate', text: text.slice(0, MAX_CHARS), voice, speed })
+  }
 })

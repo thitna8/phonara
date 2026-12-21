@@ -13,7 +13,7 @@ Phonara combines two open models behind one small web app:
 
 It is built for ordinary laptops. No graphics card is needed, and it is tuned to run in 16 GB of RAM.
 
-**[Try the live Text to Speech demo](https://thitna8.github.io/phonara/)**: it runs entirely in your browser, nothing is uploaded. (The full app below also does voice cloning and delivery styles; the demo reads plain text only.)
+**[Try the live Text to Speech demo](https://thitna8.github.io/phonara/)**: it runs entirely in your browser, nothing is uploaded. It includes the delivery styles too. (Only the full app below does voice cloning.)
 
 <p align="center">
   <img src="docs/text-to-speech.png" alt="Phonara Text to Speech tab with a generated result" width="48%">
@@ -145,7 +145,7 @@ download. GitHub Actions runs the linters, the tests and a production build on e
 ```
 backend/    FastAPI app, engines, job queue, voice storage
 frontend/   React + Vite interface and its tests
-web-demo/   In-browser Text to Speech demo, published on GitHub Pages (plain text only, no delivery styles)
+web-demo/   In-browser Text to Speech demo with delivery styles, published on GitHub Pages
 docs/       Screenshots, voice direction guide and audio samples
 tests/      Backend tests
 scripts/    Setup, benchmarks and manual test scripts

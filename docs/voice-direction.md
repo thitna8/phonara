@@ -134,6 +134,12 @@ curl -X POST http://127.0.0.1:8000/narrate -H "Content-Type: application/json" \
 clash or a broken tag is answered with HTTP 422 and a readable message. `POST /script/parse` answers HTTP 200 with
 `"ok": false` and the error, so an editor can show it while you type.
 
+## In the browser demo
+
+The [live demo](https://thitna8.github.io/phonara/) has the same styles. Its engine is a JavaScript port of the code below,
+checked against the Python output in tests (see `web-demo/README.md`). It speaks one sentence at a time, so a long
+styled script takes a while there.
+
 ## How it works
 
 `backend/delivery.py` holds the styles and how they combine, `backend/script_markup.py` reads the tags,

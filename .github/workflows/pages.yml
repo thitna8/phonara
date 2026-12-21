@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "web-demo/**"
+      - "frontend/src/markup.js"   # the demo editor imports it
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
