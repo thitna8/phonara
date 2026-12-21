@@ -90,3 +90,34 @@ describe('cloned voices', () => {
     expect(await api.getCloneJobs()).toEqual([{ id: 'j1' }])
   })
 })
+
+describe('delivery styles', () => {
+  it('reads the style catalogue', async () => {
+    mockFetch({ 'GET /delivery': { engines: {} } })
+    expect(await api.getDelivery()).toEqual({ engines: {} })
+  })
+
+  it('asks the backend to check a script and returns its verdict as is', async () => {
+    const f = mockFetch({ 'POST /script/parse': { ok: false, error: { message: 'bad (line 2)', position: 4, line: 2 } } })
+    const r = await api.parseScript({ script: '[x]', styles: ['sad'], intensity: 0.5 })
+    expect(r.ok).toBe(false)
+    expect(JSON.parse(f.requests('POST', '/script/parse')[0].options.body)).toEqual({
+      script: '[x]', styles: ['sad'], intensity: 0.5, engine: 'kokoro',
+    })
+  })
+
+  it('narrates a script and returns the audio like a plain request does', async () => {
+    const f = mockFetch({ 'POST /narrate': () => audioResponse({ filename: 'narration_1.wav', audioSeconds: 7 }) })
+    const r = await api.narrate({ script: '[sad]Hi[/]', voice: 'am_adam', pace: 1.2 })
+    expect(r).toMatchObject({ filename: 'narration_1.wav', audioSeconds: 7 })
+    expect(r.url).toMatch(/^blob:/)
+    expect(JSON.parse(f.requests('POST', '/narrate')[0].options.body)).toEqual({
+      script: '[sad]Hi[/]', voice: 'am_adam', styles: [], intensity: 1, pace: 1.2,
+    })
+  })
+
+  it('shows the backend message when narrating fails', async () => {
+    mockFetch({ 'POST /narrate': () => jsonResponse({ detail: 'Unknown style' }, 422) })
+    await expect(api.narrate({ script: 'x', voice: 'v' })).rejects.toThrow('Unknown style')
+  })
+})

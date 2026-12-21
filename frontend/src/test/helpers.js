@@ -50,3 +50,29 @@ export function mockFetch(routes) {
   vi.stubGlobal('fetch', fn)
   return fn
 }
+
+const style = (id, name, conflicts = []) => ({ id, name, blurb: `${name} blurb`, conflicts, effect: {} })
+const SIX = ['gain_db', 'pause', 'pitch', 'softness', 'speed', 'whisper']
+
+/** A small /delivery answer: enough styles to test combining, conflicts and engines with fewer controls. */
+export const DELIVERY = {
+  engines: {
+    kokoro: {
+      controls: SIX,
+      styles: [
+        style('deep-mysterious', 'Deep & Mysterious'),
+        style('low-ominous', 'Low & Ominous', ['excited']),
+        style('excited', 'Excited', ['low-ominous']),
+        style('whispering', 'Whispering'),
+      ],
+    },
+    f5: { controls: SIX, styles: [style('whispering', 'Whispering')] },
+  },
+  pace: { min: 0.5, max: 1.5 },
+  intensity: { min: 0, max: 1 },
+}
+
+export const parsed = (sections) => ({ ok: true, sections, sentences: sections.length })
+export const section = (start, end, text, styles = [], extra = {}) => ({
+  start, end, text, tagged: styles.length > 0, styles, intensity: 1, pace: 1, delivery: {}, ...extra,
+})

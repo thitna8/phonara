@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getVoices, synthesize } from '../api.js'
+import { getDelivery, getVoices, narrate, synthesize } from '../api.js'
+import { hasTags, plainText } from '../markup.js'
+import StyleEditor from './StyleEditor.jsx'
 
 const MAX_RESULTS = 5
+const MAX_STYLED_PACE = 1.5 // /narrate accepts a pace of 0.5 to 1.5
+const NO_STYLE = { styles: [], intensity: 1 }
 
 export default function TtsTab({ online, maxChars }) {
   const [voices, setVoices] = useState([])
   const [voice, setVoice] = useState('af_heart')
   const [text, setText] = useState('Hello! This is Phonara, speaking from your own computer.')
   const [speed, setSpeed] = useState(1)
+  const [catalog, setCatalog] = useState(null)
+  const [whole, setWhole] = useState(NO_STYLE)
+  const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [results, setResults] = useState([])
@@ -15,6 +22,7 @@ export default function TtsTab({ online, maxChars }) {
   useEffect(() => {
     if (!online) return
     getVoices().then(setVoices).catch(() => {})
+    getDelivery().then((d) => setCatalog(d.engines.kokoro ?? null)).catch(() => {})
   }, [online])
 
   const groups = useMemo(() => {
@@ -24,15 +32,24 @@ export default function TtsTab({ online, maxChars }) {
   }, [voices])
 
   const trimmed = text.trim()
-  const canGenerate = online && !busy && trimmed.length > 0 && text.length <= maxChars
+  const styled = whole.styles.length > 0 || hasTags(text)
+  const canGenerate = online && !busy && trimmed.length > 0 && text.length <= maxChars && !problem
 
   async function generate() {
     setBusy(true)
     setError('')
     try {
-      const r = await synthesize({ text: trimmed, voice, speed })
+      const r = styled
+        ? await narrate({
+            script: trimmed,
+            voice,
+            styles: whole.styles,
+            intensity: whole.intensity,
+            pace: Math.min(speed, MAX_STYLED_PACE),
+          })
+        : await synthesize({ text: trimmed, voice, speed })
       const voiceName = voices.find((v) => v.id === voice)?.name ?? voice
-      const entry = { ...r, id: crypto.randomUUID(), voiceName, snippet: trimmed.slice(0, 80) }
+      const entry = { ...r, id: crypto.randomUUID(), voiceName, snippet: plainText(trimmed).slice(0, 80) }
       setResults((prev) => {
         const next = [entry, ...prev]
         next.slice(MAX_RESULTS).forEach((old) => URL.revokeObjectURL(old.url))
@@ -49,13 +66,16 @@ export default function TtsTab({ online, maxChars }) {
     <section className="card">
       <h2>Text to Speech</h2>
 
-      <label className="field">
-        <span>Text</span>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={7} placeholder="Type or paste what you want spoken…" />
-        <small className={text.length > maxChars ? 'warn' : 'muted'}>
-          {text.length.toLocaleString()} / {maxChars.toLocaleString()} characters
-        </small>
-      </label>
+      <StyleEditor
+        value={text}
+        onChange={setText}
+        catalog={catalog}
+        engine="kokoro"
+        whole={whole}
+        onWholeChange={setWhole}
+        maxChars={maxChars}
+        onProblem={setProblem}
+      />
 
       <div className="row">
         <label className="field grow">
@@ -76,7 +96,12 @@ export default function TtsTab({ online, maxChars }) {
 
         <label className="field grow">
           <span>Speed: {speed.toFixed(2)}×</span>
-          <input type="range" min="0.5" max="2" step="0.05" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
+          <input type="range" aria-label="Speed" min="0.5" max="2" step="0.05" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
+          {styled && (
+            <small className="muted">
+              For text without a style of its own{speed > MAX_STYLED_PACE ? ' (limited to 1.5× in a styled script)' : ''}.
+            </small>
+          )}
         </label>
       </div>
 

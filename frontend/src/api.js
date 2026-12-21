@@ -31,12 +31,7 @@ const json = async (path, options) => (await request(path, options)).json()
 export const getHealth = () => json('/health')
 export const getVoices = () => json('/voices')
 
-export async function synthesize({ text, voice, speed }) {
-  const response = await request('/tts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice, speed }),
-  })
+async function audioResult(response) {
   const blob = await response.blob()
   const disposition = response.headers.get('Content-Disposition') || ''
   const match = disposition.match(/filename="([^"]+)"/)
@@ -46,6 +41,24 @@ export async function synthesize({ text, voice, speed }) {
     audioSeconds: Number(response.headers.get('X-Audio-Seconds')),
     generationSeconds: Number(response.headers.get('X-Generation-Seconds')),
   }
+}
+
+const post = (path, body) =>
+  request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export async function synthesize({ text, voice, speed }) {
+  return audioResult(await post('/tts', { text, voice, speed }))
+}
+
+// Delivery styles: the styles each engine supports, a check of a marked-up script, and the styled render.
+export const getDelivery = () => json('/delivery')
+
+export async function parseScript({ script, styles = [], intensity = 1, engine = 'kokoro' }) {
+  return (await post('/script/parse', { script, styles, intensity, engine })).json()
+}
+
+export async function narrate({ script, voice, styles = [], intensity = 1, pace = 1 }) {
+  return audioResult(await post('/narrate', { script, voice, styles, intensity, pace }))
 }
 
 export const getClonedVoices = () => json('/clone/voices')
