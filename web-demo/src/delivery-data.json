@@ -1,0 +1,285 @@
+{
+ "styles": [
+  {
+   "id": "deep-mysterious",
+   "name": "Deep & Mysterious",
+   "blurb": "Lower, slower, with a hush.",
+   "effect": {
+    "speed": 0.92,
+    "pitch": -3.0,
+    "pause": 1.3,
+    "gain_db": -1.0,
+    "softness": 0.2,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "low-ominous",
+   "name": "Low & Ominous",
+   "blurb": "Very low and heavy, with long pauses.",
+   "effect": {
+    "speed": 0.85,
+    "pitch": -4.0,
+    "pause": 1.5,
+    "gain_db": -1.0,
+    "softness": 0.1,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "calm-reflective",
+   "name": "Calm & Reflective",
+   "blurb": "Unhurried and gentle.",
+   "effect": {
+    "speed": 0.9,
+    "pitch": -0.5,
+    "pause": 1.3,
+    "gain_db": -2.0,
+    "softness": 0.3,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "whispering",
+   "name": "Whispering",
+   "blurb": "Breath instead of voice.",
+   "effect": {
+    "speed": 0.92,
+    "pitch": 0.0,
+    "pause": 1.2,
+    "gain_db": -2.0,
+    "softness": 0.2,
+    "whisper": 1.0
+   }
+  },
+  {
+   "id": "dramatic",
+   "name": "Dramatic",
+   "blurb": "Weighty, with room to land each line.",
+   "effect": {
+    "speed": 0.92,
+    "pitch": -1.0,
+    "pause": 1.6,
+    "gain_db": 1.0,
+    "softness": 0.0,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "suspenseful",
+   "name": "Suspenseful",
+   "blurb": "Held back, with tense gaps.",
+   "effect": {
+    "speed": 0.88,
+    "pitch": -1.0,
+    "pause": 1.6,
+    "gain_db": -1.0,
+    "softness": 0.15,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "emotional",
+   "name": "Emotional",
+   "blurb": "Warm and a little slower.",
+   "effect": {
+    "speed": 0.93,
+    "pitch": -0.5,
+    "pause": 1.3,
+    "gain_db": 0.0,
+    "softness": 0.2,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "sad",
+   "name": "Sad",
+   "blurb": "Lower, slower and quieter.",
+   "effect": {
+    "speed": 0.85,
+    "pitch": -1.5,
+    "pause": 1.4,
+    "gain_db": -2.0,
+    "softness": 0.3,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "excited",
+   "name": "Excited",
+   "blurb": "Higher, faster and louder.",
+   "effect": {
+    "speed": 1.12,
+    "pitch": 1.5,
+    "pause": 0.8,
+    "gain_db": 2.0,
+    "softness": 0.0,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "angry",
+   "name": "Angry",
+   "blurb": "Sharp, quick and loud.",
+   "effect": {
+    "speed": 1.08,
+    "pitch": -1.0,
+    "pause": 0.8,
+    "gain_db": 3.0,
+    "softness": 0.0,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "confident",
+   "name": "Confident",
+   "blurb": "Steady, clear and firm.",
+   "effect": {
+    "speed": 1.0,
+    "pitch": -1.0,
+    "pause": 1.0,
+    "gain_db": 1.5,
+    "softness": 0.0,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "documentary",
+   "name": "Documentary Narration",
+   "blurb": "Measured and authoritative.",
+   "effect": {
+    "speed": 0.97,
+    "pitch": -1.0,
+    "pause": 1.15,
+    "gain_db": 0.0,
+    "softness": 0.05,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "conversational",
+   "name": "Conversational",
+   "blurb": "Relaxed, like talking to a friend.",
+   "effect": {
+    "speed": 1.05,
+    "pitch": 0.0,
+    "pause": 0.8,
+    "gain_db": 0.0,
+    "softness": 0.0,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "soft-intimate",
+   "name": "Soft & Intimate",
+   "blurb": "Quiet and close.",
+   "effect": {
+    "speed": 0.92,
+    "pitch": -0.5,
+    "pause": 1.2,
+    "gain_db": -3.0,
+    "softness": 0.5,
+    "whisper": 0.0
+   }
+  },
+  {
+   "id": "slow-deliberate",
+   "name": "Slow & Deliberate",
+   "blurb": "Slow, with every word placed.",
+   "effect": {
+    "speed": 0.8,
+    "pitch": 0.0,
+    "pause": 1.6,
+    "gain_db": 0.0,
+    "softness": 0.0,
+    "whisper": 0.0
+   }
+  }
+ ],
+ "conflicts": [
+  [
+   "angry",
+   "calm-reflective"
+  ],
+  [
+   "angry",
+   "sad"
+  ],
+  [
+   "angry",
+   "soft-intimate"
+  ],
+  [
+   "angry",
+   "whispering"
+  ],
+  [
+   "calm-reflective",
+   "excited"
+  ],
+  [
+   "confident",
+   "whispering"
+  ],
+  [
+   "conversational",
+   "documentary"
+  ],
+  [
+   "dramatic",
+   "whispering"
+  ],
+  [
+   "excited",
+   "low-ominous"
+  ],
+  [
+   "excited",
+   "sad"
+  ],
+  [
+   "excited",
+   "slow-deliberate"
+  ],
+  [
+   "excited",
+   "soft-intimate"
+  ],
+  [
+   "excited",
+   "whispering"
+  ]
+ ],
+ "limits": {
+  "speed": [
+   0.5,
+   1.6
+  ],
+  "pitch": [
+   -8.0,
+   6.0
+  ],
+  "pause": [
+   0.25,
+   3.0
+  ],
+  "gain_db": [
+   -12.0,
+   6.0
+  ],
+  "softness": [
+   0.0,
+   1.0
+  ],
+  "whisper": [
+   0.0,
+   1.0
+  ]
+ },
+ "paceRange": [
+  0.5,
+  1.5
+ ],
+ "sentenceGapSeconds": 0.2,
+ "paragraphGapSeconds": 0.6
+}

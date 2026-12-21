@@ -138,10 +138,11 @@ class JobManager:
             name = f"clone_{time.strftime('%Y%m%d_%H%M%S')}_{job.voice_id}_{job.id[:6]}.wav"
             sf.write(str(config.OUTPUT_DIR / name), wav, sr, subtype="PCM_16")
             job.filename, job.audio_seconds = name, round(len(wav) / sr, 2)
-            job.status = "done"
             log.info("Job %s done: %.1fs of audio in %.1fs", job.id[:6], job.audio_seconds, time.time() - job.started)
+            job.status = "done"  # last, so anything that sees "done" can rely on the log line being written
         except Exception as e:  # noqa: BLE001  (report any failure to the client instead of killing the worker)
-            job.status, job.error = "error", f"{type(e).__name__}: {e}"
+            job.error = f"{type(e).__name__}: {e}"
             log.error("Job %s failed: %s", job.id[:6], job.error, exc_info=True)
+            job.status = "error"
         finally:
             job.finished = time.time()
